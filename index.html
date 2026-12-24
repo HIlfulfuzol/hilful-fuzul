@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>হিলফুল ফুজুল যুব সংগঠন</title>
+<style>
+:root{--green:#065f46;--dark:#052e22;--gold:#d4af37;--bg:#f4f7f5;--card:#fff;--text:#1a2b23;--muted:#5b6b62}
+*{box-sizing:border-box}body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,var(--dark),var(--green));color:#fff;padding:30px 16px;text-align:center}
+header h1{margin:0 0 6px;font-size:27px}header .motto{color:#fde68a;font-weight:700;font-size:17px}
+header p{margin:4px 0;font-size:14px}
+.aims{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.aims span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 18px;font-weight:700}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#fff;position:sticky;top:0;box-shadow:0 1px 6px rgba(0,0,0,.08);z-index:5}
+nav button{white-space:nowrap;border:1px solid #d7e2db;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font-family:inherit;font-size:14px}
+nav button.active{background:var(--green);color:#fff;border-color:var(--green)}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+h2{margin:0 0 12px;color:var(--green);font-size:19px}h3{margin:14px 0 8px;color:var(--green)}
+p{line-height:1.75}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid #e5ede8;text-align:left}th{background:#ecfdf5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.person{text-align:center}.avatar{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#d1fae5;margin:0 auto;display:block}
+.act img{width:100%;height:150px;object-fit:cover;border-radius:10px;background:#e5ede8}
+.btn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-family:inherit}
+.btn.gold{background:var(--gold);color:#3a2c00}.btn.ghost{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.danger{background:#b91c1c}.btn.small{padding:5px 10px;font-size:13px}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5d1;border-radius:8px;margin:4px 0 10px;font-family:inherit}
+label{font-size:13px;color:var(--muted)}.hidden{display:none}.muted{color:var(--muted);font-size:13px}
+.badge{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+dialog{border:0;border-radius:14px;max-width:540px;width:92%;padding:20px}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:13px}
+.totals{display:flex;gap:10px;flex-wrap:wrap}.totals div{flex:1;min-width:140px;background:#ecfdf5;border-radius:12px;padding:14px;text-align:center}
+.totals b{font-size:20px;color:var(--green);display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="motto">মানবতার সেবায় আমরা</div>
+  <h1>হিলফুল ফুজুল যুব সংগঠন</h1>
+  <p>কাচিনা, ভালুকা, ময়মনসিংহ · প্রতিষ্ঠা: ১ সেপ্টেম্বর ২০২৪</p>
+  <div class="aims"><span>📚 শিক্ষা</span><span>🤲 সেবা</span><span>🕌 দাওয়াহ</span></div>
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="btn gold" id="editorBtn" onclick="toggleEditor()">🔒 এডিটর মোড</button>
+    <button class="btn ghost" onclick="exportData()">ডেটা ডাউনলোড (JSON)</button>
+    <label class="btn ghost" style="margin:0">ডেটা ইমপোর্ট<input type="file" accept=".json" class="hidden" onchange="importData(event)"></label>
+  </div>
+  <p class="muted" id="editorState" style="color:#d1fae5">সাধারণ দর্শক মোড — শুধু দেখা যাবে</p>
+</header>
+<nav id="tabs"></nav>
+<main id="app"></main>
+<footer>হিলফুল ফুজুল যুব সংগঠন, কাচিনা, ভালুকা, ময়মনসিংহ</footer>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+
+<script>
+/* ===== প্রাথমিক ডেটা (data.json-এর একই কাঠামো) =====
+   সদস্যদের পূর্ণ তালিকা এখানে নেই — এডিটর মোডে যোগ করুন। বানানো নাম বসানো হয়নি। */
+const person=(name,role="",category="নির্বাহী পরিষদ")=>({name,role,category,intro:"",photo:"",
+  mobile:"",whatsapp:"",address:"",facebook:""});
+const DEFAULT_DATA={
+  about:[
+    {title:"সংগঠন পরিচিতি",body:"হিলফুল ফুজুল যুব সংগঠন কাচিনা, ভালুকা, ময়মনসিংহের একটি অরাজনৈতিক, অলাভজনক যুব সেবামূলক সংগঠন। প্রতিষ্ঠা: ১ সেপ্টেম্বর ২০২৪। মূলমন্ত্র: মানবতার সেবায় আমরা।"},
+    {title:"লক্ষ্য ও উদ্দেশ্য",body:"সংগঠনের প্রধান তিনটি লক্ষ্য: শিক্ষা, সেবা ও দাওয়াহ।"},
+    {title:"সংগঠন পরিচালনা পদ্ধতি",body:"সংগঠন দুটি পরিষদের মাধ্যমে পরিচালিত হয়: নির্বাহী পরিষদ ও উপদেষ্টা পরিষদ। এছাড়া প্রবাসী সদস্যবৃন্দ সংগঠনের কাজে সহযোগিতা করেন।"},
+    {title:"সংগঠনে যুক্ত হওয়ার প্রক্রিয়া",body:"সংগঠনের লক্ষ্য-উদ্দেশ্যের সাথে একমত যেকোনো যুবক সদস্য হিসেবে যুক্ত হতে পারবেন। বিস্তারিত জানতে সংগঠনের দায়িত্বশীলদের সাথে যোগাযোগ করুন।"},
+    {title:"আয়ের উৎস",body:"সদস্যদের মাসিক চাঁদা, শুভাকাঙ্ক্ষীদের অনুদান ও ডোনেশন।"},
+    {title:"যোগাযোগ",body:"কাচিনা, ভালুকা, ময়মনসিংহ। ফেসবুক: হিলফুল ফুজুল যুব সংগঠন।"}
+  ],
+  activities:[
+    ["শিক্ষা","কুইজ প্রতিযোগিতা","শিক্ষার্থীদের জন্য কুইজ প্রতিযোগিতা আয়োজন।"],
+    ["শিক্ষা","হিলফুল ফুজুল অ্যাওয়ার্ড","মেধাবী শিক্ষার্থীদের সম্মাননা।"],
+    ["শিক্ষা","উন্মুক্ত পাঠাগার","সবার জন্য উন্মুক্ত পাঠাগার পরিচালনা।"],
+    ["শিক্ষা","আফটার স্কুল মক্তব (পরিকল্পনা)","শিশুদের জন্য আফটার স্কুল মক্তব প্রতিষ্ঠার পরিকল্পনা।"],
+    ["দাওয়াহ","সিরাত মাহফিল","সিরাতুন্নবী (সা.) বিষয়ক মাহফিল আয়োজন।"],
+    ["দাওয়াহ","মসজিদে মজলিস","মসজিদভিত্তিক দ্বীনি আলোচনা মজলিস।"],
+    ["দাওয়াহ","অনলাইন দাওয়াহ","সামাজিক মাধ্যমে দ্বীনি বার্তা প্রচার।"],
+    ["সেবা","ফ্রি মেডিকেল ক্যাম্প","অসহায় মানুষের জন্য বিনামূল্যে চিকিৎসা ক্যাম্প।"],
+    ["সেবা","রক্তদান","জরুরি প্রয়োজনে রক্তদান কার্যক্রম।"],
+    ["সেবা","ইফতার বিতরণ","রমজানে প্রতি বছর প্রায় ৫০০–৬০০ জনের ইফতারের ব্যবস্থা।"],
+    ["সেবা","ঈদ সামগ্রী বিতরণ","ঈদে অসহায় পরিবারে খাদ্য ও ঈদ সামগ্রী বিতরণ।"],
+    ["সেবা","কবরস্থান পরিষ্কার","এলাকার কবরস্থান পরিষ্কার-পরিচ্ছন্নতা কার্যক্রম।"],
+    ["সেবা","বন্যা ত্রাণ","বন্যা দুর্গতদের মাঝে ত্রাণ বিতরণ।"],
+    ["সেবা","ফুটবল টুর্নামেন্ট","যুবসমাজকে মাদক থেকে দূরে রাখতে হিলফুল ফুজুল ফুটবল টুর্নামেন্ট ২০২৭ (HFPL)।"]
+  ].map(([category,title,desc])=>({category,title,desc,photo:"",done:true})),
+  members:[
+    person("ফেরদাউস রাহমানী","সভাপতি"),
+    person("বিল্লাল হোসেন","সাধারণ সম্পাদক"),
+    person("আব্দুল্লাহ নয়ন","সাংগঠনিক সম্পাদক")
+  ],
+  ledger:[],        /* {date,desc,type:"আয়"|"ব্যয়",amount} */
+  ledgerPublic:false,
+  donors:[],        /* person + amount, date */
+  formerMembers:[]  /* person + duty, period */
+};
+const KEY="hilful-fuzul-org-data-v1",CODE_KEY="hilful-fuzul-editor-code-hash";
+let data=load(),editor=false,tab="about",actFilter="সব",memberFilter="সব";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(DEFAULT_DATA)}catch(e){return structuredClone(DEFAULT_DATA)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return String(h)}
+/* ডিফল্ট এডিটর কোড: 123456 — প্রথমে ঢুকে অবশ্যই বদলে নিন */
+if(!localStorage.getItem(CODE_KEY))localStorage.setItem(CODE_KEY,hash("123456"));
+function toggleEditor(){
+  if(editor){editor=false;updateEditorUI();render();return}
+  const code=prompt("এডিটর কোড দিন:");if(code===null)return;
+  if(hash(code)===localStorage.getItem(CODE_KEY)){editor=true;alert("এডিটর মোড চালু হয়েছে।")}
+  else alert("ভুল কোড।");
+  updateEditorUI();render();
+}
+function changeCode(){const c=prompt("নতুন এডিটর কোড (কমপক্ষে ৬ অক্ষর):");if(!c)return;
+  if(c.length<6)return alert("কোড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+  localStorage.setItem(CODE_KEY,hash(c));alert("কোড বদলানো হয়েছে।");}
+function updateEditorUI(){
+  document.getElementById("editorBtn").textContent=editor?"🔓 এডিটর মোড বন্ধ করুন":"🔒 এডিটর মোড";
+  document.getElementById("editorState").textContent=editor?"এডিটর মোড চালু — যোগ/এডিট/বাদ করা যাবে":"সাধারণ দর্শক মোড — শুধু দেখা যাবে";
+}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const money=n=>"৳"+bn(Number(n||0).toLocaleString("en-IN"));
+
+const TABS=[["about","📖 পরিচিতি"],["activities","🌿 কার্যক্রম"],["members","👥 পরিষদ ও সদস্য"],
+  ["ledger","💰 হিসাব ও দান"],["former","🕰 পূর্বের দায়িত্ব"]];
+function render(){
+  document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>
+    `<button class="${tab===k?"active":""}" onclick="tab='${k}';render()">${l}</button>`).join("");
+  document.getElementById("app").innerHTML=
+    {about:vAbout,activities:vActivities,members:vMembers,ledger:vLedger,former:vFormer}[tab]();
+}
+function vAbout(){
+  return data.about.map((b,i)=>`<div class="card"><h2>${esc(b.title)}</h2><p>${esc(b.body)}</p>
+    ${editor?`<button class="btn small" onclick="editBox(${i})">এডিট</button>
+    <button class="btn small danger" onclick="if(confirm('বাদ দেবেন?')){data.about.splice(${i},1);save()}">বাদ</button>`:""}</div>`).join("")
+  +(editor?`<div class="card"><button class="btn" onclick="editBox(-1)">+ নতুন অংশ যোগ করুন</button>
+    <button class="btn ghost" onclick="changeCode()">এডিটর কোড বদলান</button></div>`:"");
+}
+function editBox(i){const b=i>=0?data.about[i]:{title:"",body:""};
+  openDlg(`<h2>অংশ ${i>=0?"এডিট":"যোগ"}</h2><label>শিরোনাম</label><input id="f_title" value="${esc(b.title)}">
+  <label>বিবরণ</label><textarea id="f_body" rows="6">${esc(b.body)}</textarea>
+  <div class="row"><button class="btn" onclick="saveBox(${i})">সংরক্ষণ</button>
+  <button class="btn ghost" onclick="closeDlg()">বাতিল</button></div>`);}
+function saveBox(i){const t=document.getElementById("f_title").value.trim(),
+  b=document.getElementById("f_body").value.trim();if(!t)return alert("শিরোনাম লিখুন।");
+  if(i>=0)data.about[i]={title:t,body:b};else data.about.push({title:t,body:b});closeDlg();save();}
+
+function vActivities(){
+  const cats=["সব","শিক্ষা","সেবা","দাওয়াহ"];
+  const list=data.activities.map((a,i)=>({...a,i})).filter(a=>actFilter==="সব"||a.category===actFilter);
+  return `<div class="card"><h2>কার্যক্রম</h2><div class="row">
+    ${cats.map(c=>`<button class="btn small ${actFilter===c?"":"ghost"}" onclick="actFilter='${c}';render()">${c}</button>`).join("")}
+    ${editor?`<button class="btn small gold" onclick="editActivity(-1)">+ কার্যক্রম যোগ করুন</button>`:""}</div></div>
+  <div class="grid">${list.map(a=>`<div class="card act">
+    ${a.photo?`<img src="${a.photo}">`:""}
+    <span class="badge">${esc(a.category)}</span> ${a.done?'<span class="badge">সম্পাদিত</span>':""}
+    <h3>${esc(a.title)}</h3><p>${esc(a.desc)}</p>
+    ${editor?`<div class="row"><label class="btn small ghost" style="margin:0">ছবি বসান
+      <input type="file" accept="image/*" class="hidden" onchange="setPhoto('activities',${a.i},event)"></label>
+      <button class="btn small" onclick="editActivity(${a.i})">এডিট</button>
+      <button class="btn small danger" onclick="if(confirm('বাদ দেবেন?')){data.activities.splice(${a.i},1);save()}">বাদ</button></div>`:""}
+  </div>`).join("")}</div>`;
+}
+function editActivity(i){const a=i>=0?data.activities[i]:{category:"শিক্ষা",title:"",desc:"",done:true};
+  openDlg(`<h2>কার্যক্রম ${i>=0?"এডিট":"যোগ"}</h2>
+  <label>ধরন</label><select id="f_cat">${["শিক্ষা","সেবা","দাওয়াহ"].map(c=>
+    `<option ${a.category===c?"selected":""}>${c}</option>`).join("")}</select>
+  <label>শিরোনাম</label><input id="f_title" value="${esc(a.title)}">
+  <label>বিবরণ</label><textarea id="f_desc" rows="4">${esc(a.desc)}</textarea>
+  <label><input type="checkbox" id="f_done" style="width:auto" ${a.done?"checked":""}> সম্পাদিত কার্যক্রম</label><p></p>
+  <div class="row"><button class="btn" onclick="saveActivity(${i})">সংরক্ষণ</button>
+  <button class="btn ghost" onclick="closeDlg()">বাতিল</button></div>`);}
+function saveActivity(i){const v=k=>document.getElementById(k).value.trim();if(!v("f_title"))return alert("শিরোনাম লিখুন।");
+  const a={...(i>=0?data.activities[i]:{photo:""}),category:v("f_cat"),title:v("f_title"),
+    desc:v("f_desc"),done:document.getElementById("f_done").checked};
+  if(i>=0)data.activities[i]=a;else data.activities.push(a);closeDlg();save();}
+
+/* ব্যক্তির কার্ড: মোবাইল/হোয়াটসঅ্যাপ/ঠিকানা শুধু এডিটর মোডে, ফেসবুক সবার জন্য */
+function personCard(p,kind,i){
+  const wa=p.whatsapp?("https://wa.me/"+p.whatsapp.replace(/\D/g,"").replace(/^0/,"880")):"";
+  return `<div class="card person">
+    ${p.photo?`<img class="avatar" src="${p.photo}">`:`<div class="avatar" style="display:flex;align-items:center;justify-content:center;font-size:32px">👤</div>`}
+    <h3>${esc(p.name)}</h3>
+    ${p.role?`<div class="muted">${esc(p.role)}</div>`:""}
+    ${p.category?`<div><span class="badge">${esc(p.category)}</span></div>`:""}
+    ${p.duty?`<div class="muted">দায়িত্ব: ${esc(p.duty)}${p.period?" · "+esc(p.period):""}</div>`:""}
+    ${p.amount?`<div class="muted">ডোনেশন: ${money(p.amount)}${p.date?" · "+esc(p.date):""}</div>`:""}
+    ${p.intro?`<p>${esc(p.intro)}</p>`:""}
+    ${editor&&p.mobile?`<div class="muted">📱 <a href="tel:${esc(p.mobile)}">${esc(p.mobile)}</a></div>`:""}
+    ${editor&&wa?`<div class="muted">💬 <a href="${wa}" target="_blank">হোয়াটসঅ্যাপে মেসেজ</a></div>`:""}
+    ${editor&&p.address?`<div class="muted">🏠 ${esc(p.address)}</div>`:""}
+    ${p.facebook?`<div><a href="${esc(p.facebook.startsWith("http")?p.facebook:"https://"+p.facebook)}" target="_blank">ফেসবুক প্রোফাইল</a></div>`:""}
+    ${editor?`<div class="row" style="justify-content:center;margin-top:8px">
+      <label class="btn small ghost" style="margin:0">ছবি বসান<input type="file" accept="image/*" class="hidden" onchange="setPhoto('${kind}',${i},event)"></label>
+      <button class="btn small" onclick="editPerson('${kind}',${i})">এডিট</button>
+      <button class="btn small danger" onclick="if(confirm('বাদ দেবেন?')){data.${kind}.splice(${i},1);save()}">বাদ</button></div>`:""}
+  </div>`;
+}
+function vMembers(){
+  const cats=["সব","উপদেষ্টা পরিষদ","নির্বাহী পরিষদ","প্রবাসী সদস্য"];
+  const list=data.members.map((p,i)=>({...p,i})).filter(p=>memberFilter==="সব"||p.category===memberFilter);
+  return `<div class="card"><h2>পরিষদ ও সদস্য</h2><div class="row">
+    ${cats.map(c=>`<button class="btn small ${memberFilter===c?"":"ghost"}" onclick="memberFilter='${c}';render()">${c}</button>`).join("")}
+    ${editor?`<button class="btn small gold" onclick="editPerson('members',-1)">+ সদস্য যোগ করুন</button>`:""}</div>
+    <p class="muted">মোবাইল, হোয়াটসঅ্যাপ ও ঠিকানা শুধু এডিটর মোডে দেখা যায়।</p></div>
+  <div class="grid">${list.map(p=>personCard(p,"members",p.i)).join("")||"<p>এই পরিষদে এখনো কেউ যোগ করা হয়নি।</p>"}</div>`;
+}
+function vFormer(){
+  return `<div class="card"><h2>ইতিপূর্বে যারা সংগঠনের সদস্য কিংবা অন্য কোনো দায়িত্ব পালন করেছেন</h2>
+    ${editor?`<button class="btn" onclick="editPerson('formerMembers',-1)">+ যোগ করুন</button><p></p>`:""}
+    <div class="grid">${data.formerMembers.map((p,i)=>personCard(p,"formerMembers",i)).join("")||"<p>এখনো কেউ যোগ করা হয়নি।</p>"}</div></div>`;
+}
+function editPerson(kind,i){const p=i>=0?data[kind][i]:{};
+  openDlg(`<h2>${i>=0?"এডিট":"যোগ"} করুন</h2>
+  <label>নাম</label><input id="f_name" value="${esc(p.name||"")}">
+  ${kind==="members"?`<label>পরিষদ</label><select id="f_category">${["উপদেষ্টা পরিষদ","নির্বাহী পরিষদ","প্রবাসী সদস্য"]
+    .map(c=>`<option ${p.category===c?"selected":""}>${c}</option>`).join("")}</select>
+  <label>পদবি</label><input id="f_role" value="${esc(p.role||"")}">`:""}
+  ${kind==="formerMembers"?`<label>দায়িত্ব</label><input id="f_duty" value="${esc(p.duty||"")}">
+  <label>সময়কাল</label><input id="f_period" value="${esc(p.period||"")}">`:""}
+  ${kind==="donors"?`<label>ডোনেশনের পরিমাণ (টাকা)</label><input id="f_amount" type="number" value="${esc(p.amount||"")}">
+  <label>তারিখ</label><input id="f_date" type="date" value="${esc(p.date||"")}">`:""}
+  <label>পরিচিতি</label><textarea id="f_intro" rows="2">${esc(p.intro||"")}</textarea>
+  <label>মোবাইল নম্বর (শুধু এডিটর দেখবে)</label><input id="f_mobile" value="${esc(p.mobile||"")}">
+  <label>হোয়াটসঅ্যাপ নম্বর (শুধু এডিটর দেখবে)</label><input id="f_whatsapp" value="${esc(p.whatsapp||"")}">
+  <label>ঠিকানা (শুধু এডিটর দেখবে)</label><input id="f_address" value="${esc(p.address||"")}">
+  <label>ফেসবুক লিংক</label><input id="f_facebook" value="${esc(p.facebook||"")}">
+  <div class="row"><button class="btn" onclick="savePerson('${kind}',${i})">সংরক্ষণ</button>
+  <button class="btn ghost" onclick="closeDlg()">বাতিল</button></div>`);}
+function savePerson(kind,i){const v=k=>document.getElementById(k)?.value.trim()||"";
+  if(!v("f_name"))return alert("নাম লিখুন।");
+  const p={...(i>=0?data[kind][i]:{photo:""}),name:v("f_name"),intro:v("f_intro"),
+    mobile:v("f_mobile"),whatsapp:v("f_whatsapp"),address:v("f_address"),facebook:v("f_facebook")};
+  if(kind==="members")Object.assign(p,{category:v("f_category"),role:v("f_role")});
+  if(kind==="formerMembers")Object.assign(p,{duty:v("f_duty"),period:v("f_period")});
+  if(kind==="donors")Object.assign(p,{amount:+v("f_amount")||0,date:v("f_date")});
+  if(i>=0)data[kind][i]=p;else data[kind].push(p);closeDlg();save();}
+function setPhoto(kind,i,ev){const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{data[kind][i].photo=r.result;save()};r.readAsDataURL(f);}
+
+function vLedger(){
+  const income=data.ledger.filter(e=>e.type==="আয়").reduce((s,e)=>s+ +e.amount,0);
+  const expense=data.ledger.filter(e=>e.type==="ব্যয়").reduce((s,e)=>s+ +e.amount,0);
+  const showLedger=editor||data.ledgerPublic;
+  return `<div class="card"><h2>আয়-ব্যয়ের হিসাব</h2>
+    ${editor?`<div class="row"><button class="btn" onclick="editLedger(-1)">+ হিসাব যোগ করুন</button>
+      <label style="margin:0"><input type="checkbox" style="width:auto" ${data.ledgerPublic?"checked":""}
+        onchange="data.ledgerPublic=this.checked;save()"> হিসাব সবার জন্য খোলা রাখুন</label></div><p></p>`:""}
+    ${showLedger?`<div class="totals"><div>মোট আয়<b>${money(income)}</b></div>
+      <div>মোট ব্যয়<b>${money(expense)}</b></div><div>অবশিষ্ট<b>${money(income-expense)}</b></div></div>
+    <table><tr><th>তারিখ</th><th>বিবরণ</th><th>ধরন</th><th>পরিমাণ</th>${editor?"<th></th>":""}</tr>
+    ${data.ledger.map((e,i)=>`<tr><td>${esc(e.date)}</td><td>${esc(e.desc)}</td><td>${esc(e.type)}</td>
+      <td>${money(e.amount)}</td>${editor?`<td><button class="btn small" onclick="editLedger(${i})">এডিট</button>
+      <button class="btn small danger" onclick="if(confirm('বাদ দেবেন?')){data.ledger.splice(${i},1);save()}">বাদ</button></td>`:""}</tr>`).join("")
+      ||'<tr><td colspan="5">এখনো হিসাব বসানো হয়নি।</td></tr>'}</table>`
+    :"<p>আয়-ব্যয়ের বিস্তারিত হিসাব শুধু দায়িত্বশীলদের জন্য সংরক্ষিত।</p>"}</div>
+  <div class="card"><h2>ইতিপূর্বে যারা সংগঠনে ডোনেশন করেছেন</h2>
+    ${editor?`<button class="btn" onclick="editPerson('donors',-1)">+ ডোনেশনকারী যোগ করুন</button><p></p>`:""}
+    <div class="grid">${data.donors.map((p,i)=>personCard(p,"donors",i)).join("")||"<p>এখনো কেউ যোগ করা হয়নি।</p>"}</div></div>`;
+}
+function editLedger(i){const e=i>=0?data.ledger[i]:{date:"",desc:"",type:"আয়",amount:""};
+  openDlg(`<h2>হিসাব ${i>=0?"এডিট":"যোগ"}</h2>
+  <label>তারিখ</label><input id="f_date" type="date" value="${esc(e.date)}">
+  <label>বিবরণ</label><input id="f_desc" value="${esc(e.desc)}">
+  <label>ধরন</label><select id="f_type">${["আয়","ব্যয়"].map(t=>`<option ${e.type===t?"selected":""}>${t}</option>`).join("")}</select>
+  <label>টাকার পরিমাণ</label><input id="f_amount" type="number" min="0" value="${esc(e.amount)}">
+  <div class="row"><button class="btn" onclick="saveLedger(${i})">সংরক্ষণ</button>
+  <button class="btn ghost" onclick="closeDlg()">বাতিল</button></div>`);}
+function saveLedger(i){const v=k=>document.getElementById(k).value.trim();
+  if(!v("f_desc")||!v("f_amount"))return alert("বিবরণ ও পরিমাণ লিখুন।");
+  const e={date:v("f_date"),desc:v("f_desc"),type:v("f_type"),amount:+v("f_amount")};
+  if(i>=0)data.ledger[i]=e;else data.ledger.push(e);closeDlg();save();}
+
+function openDlg(html){document.getElementById("dlgBody").innerHTML=html;document.getElementById("dlg").showModal()}
+function closeDlg(){document.getElementById("dlg").close()}
+function exportData(){const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  a.download="hilful-fuzul-org-data.json";a.click();}
+function importData(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{data=JSON.parse(r.result);save();alert("ডেটা ইমপোর্ট হয়েছে।")}catch(e){alert("ভুল ফাইল।")}};r.readAsText(f);}
+updateEditorUI();render();
+</script>
+</body>
+</html>
